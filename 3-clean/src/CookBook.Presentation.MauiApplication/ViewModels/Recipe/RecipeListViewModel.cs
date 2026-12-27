@@ -24,6 +24,20 @@ public partial class RecipeListViewModel(
 
     public override RecipeFilter Filter { get; set; } = new();
 
+    public string? SearchText
+    {
+        get => Filter.Name;
+        set
+        {
+            if (value == Filter.Name)
+                return;
+
+            Filter.Name = value;
+            OnPropertyChanged();
+            SearchCommand.Execute(null);
+        }
+    }
+
     public bool UseMinimalDuration
     {
         get => Filter.MinimalDuration.HasValue;
@@ -96,12 +110,14 @@ public partial class RecipeListViewModel(
     {
         await base.LoadDataAsync();
 
-        await LoadPageAsync();
+        await ReloadPageAsync();
     }
 
-    protected override async Task LoadPageAsync()
+    protected override async Task LoadPageAsync(CancellationToken cancellationToken)
     {
-        var result = (await sender.Send(new GetRecipeListQuery(Filter.ToGridifyQuery(PagingOptions))));
+        var result = await sender.Send(new GetRecipeListQuery(Filter.ToGridifyQuery(PagingOptions)), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (result.IsFailure)
         {
             return;
