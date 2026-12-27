@@ -34,6 +34,14 @@ public class RecipeNameValueObjectTests
     }
 
     [Fact]
+    public void Creating_RecipeName_With_Spaces_Up_To_3_Characters_Should_ReturnFailure()
+    {
+        var name = RecipeName.CreateObject("a  ");
+
+        Assert.True(name.IsFailure);
+    }
+
+    [Fact]
     public void Creating_RecipeName_With_Empty_String_Should_ReturnFailure()
     {
         var name = RecipeName.CreateObject(string.Empty);
