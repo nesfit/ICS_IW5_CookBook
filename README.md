@@ -43,12 +43,13 @@ GET /recipe?filter=name=*soup/i,duration<=00:30:00&orderBy=duration desc&page=1&
 
 ## Running the MAUI application without building it
 
-The workflow [Packages](.github/workflows/packages.yml) builds versions 2 and 3 for Windows and Android. Run it by hand in the tab Actions and download the packages from the result of the run. A tag like `v1.0` creates a release with them.
+The workflow [Packages](.github/workflows/packages.yml) builds versions 2 and 3 for Windows, Android and the simulator of iOS. Run it by hand in the tab Actions and download the packages from the result of the run. A tag like `v1.0` creates a release with the packages for Windows and Android.
 
 - **Windows:** unpack the folder and run `CookBook.Presentation.MauiApplication.exe`. .NET is included. Windows warns that the author is unknown, because the application is not signed.
 - **Android:** copy the `.apk` file to a phone and open it. The phone asks to allow the installation. The screens are designed for a computer, so use a tablet or a phone in landscape. The menu *File* does not exist on Android, so only the recipes are reachable there.
+- **iOS:** only for the simulator on a Mac with Apple Silicon and Xcode: unpack the file, drag `CookBook.app` into a running simulator. A real iPhone or iPad accepts only a signed application, which needs an Apple developer account. The layout does not fit an iPad in portrait and the numbers of pages are missing under the list.
 
-Android is switched off in the ordinary build. You do not need its workload, SDK, an emulator or Visual Studio. The Release build keeps the database in the data folder of the user, the Debug build next to the source code.
+Android and iOS are switched off in the ordinary build. You do not need their workloads, SDK, an emulator, a Mac or Visual Studio. The Release build keeps the database in the data folder of the user, the Debug build next to the source code.
 
 To build Android on your computer, install its tools (about 4 GB) and switch it on by a property:
 
@@ -57,6 +58,13 @@ dotnet workload install maui-android
 cd 2-clean-services
 dotnet build src/CookBook.Presentation.MauiApplication -t:InstallAndroidDependencies -p:BuildAndroid=true -p:AndroidSdkDirectory=/full/path/android -p:JavaSdkDirectory=/full/path/jdk -p:AcceptAndroidSDKLicenses=True
 dotnet publish src/CookBook.Presentation.MauiApplication -p:BuildAndroid=true -p:AndroidSdkDirectory=/full/path/android -p:JavaSdkDirectory=/full/path/jdk
+```
+
+iOS can be built only on a Mac. The workload needs one exact version of Xcode, the workflow shows a pair that works:
+
+```sh
+dotnet workload install maui-ios
+dotnet build src/CookBook.Presentation.MauiApplication --runtime iossimulator-arm64 -p:BuildIos=true
 ```
 
 ## Changing the code

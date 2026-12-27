@@ -1,13 +1,13 @@
 name: Packages
 
 # Builds the MAUI application for people who only want to run it: a folder for Windows and a file for Android.
+# The iOS application is only for the simulator, the run also saves its picture.
 # Everything the build needs is installed here, nobody needs the Android SDK, an emulator or Visual Studio.
 # A tag, for example v1.0, also creates a release with both files.
 on:
   workflow_dispatch:
   push:
     tags: ["v*"]
-    branches: [try/ios]
   pull_request:
     paths:
       - .github/workflows/packages.yml
