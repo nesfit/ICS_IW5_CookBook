@@ -27,7 +27,7 @@
 
             <HorizontalStackLayout Grid.Column="2" Spacing="20">
 
-                <ingredientControls:IngredientSearchControl SearchText="{Binding Filter.Name, Mode=TwoWay}" />
+                <ingredientControls:IngredientSearchControl SearchText="{Binding SearchText, Mode=TwoWay}" />
 
                 <ingredientControls:IngredientHasImagePickerControl HasImage="{Binding Filter.HasImage, Mode=TwoWay}" />
                 

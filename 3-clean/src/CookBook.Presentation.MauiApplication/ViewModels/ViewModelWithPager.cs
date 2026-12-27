@@ -12,6 +12,11 @@ public partial class ViewModelWithPager<TFilter, TSortParameter>(IMessengerServi
     : ViewModelBase(messengerService)
     where TFilter : IFilter<TSortParameter>, new()
 {
+    // Long enough to wait for the next letter, short enough not to be noticed.
+    private static readonly TimeSpan TypingDelay = TimeSpan.FromMilliseconds(300);
+
+    private CancellationTokenSource? _currentLoad;
+
     [ObservableProperty]
     public partial ObservableCollection<PageItem> PageNumbers { get; set; } = [];
 
@@ -25,8 +30,33 @@ public partial class ViewModelWithPager<TFilter, TSortParameter>(IMessengerServi
         PageSize = 5
     };
 
-    protected virtual Task LoadPageAsync()
+    protected virtual Task LoadPageAsync(CancellationToken cancellationToken)
         => Task.CompletedTask;
+
+    /// <summary>
+    /// Loads the page again. A new load cancels the previous one, so an old answer never replaces a newer one.
+    /// </summary>
+    protected async Task ReloadPageAsync(TimeSpan delay = default)
+    {
+        _currentLoad?.Cancel();
+        using var load = new CancellationTokenSource();
+        _currentLoad = load;
+
+        try
+        {
+            await Task.Delay(delay, load.Token);
+            await LoadPageAsync(load.Token);
+        }
+        catch (OperationCanceledException) when (load.IsCancellationRequested)
+        {
+            // A newer load has started, there is nothing to show.
+        }
+        finally
+        {
+            if (_currentLoad == load)
+                _currentLoad = null;
+        }
+    }
     
     [ObservableProperty]
     public partial int TotalItemsCount { get; set; }
@@ -38,14 +68,22 @@ public partial class ViewModelWithPager<TFilter, TSortParameter>(IMessengerServi
     private async Task ApplyFilterAsync()
     {
         PagingOptions.PageIndex = 0;
-        await LoadPageAsync();
+        await ReloadPageAsync();
     }
     
+    /// <summary>Runs after every change of the searched text.</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task SearchAsync()
+    {
+        PagingOptions.PageIndex = 0;
+        await ReloadPageAsync(TypingDelay);
+    }
+
     [RelayCommand]
     private async Task ToFirstPageAsync()
     {
         PagingOptions.PageIndex = 0;
-        await LoadPageAsync();
+        await ReloadPageAsync();
     }
     
     [RelayCommand]
@@ -56,7 +94,7 @@ public partial class ViewModelWithPager<TFilter, TSortParameter>(IMessengerServi
             PagingOptions.PageIndex--;
         }
 
-        await LoadPageAsync();
+        await ReloadPageAsync();
     }
     
     [RelayCommand]
@@ -67,7 +105,7 @@ public partial class ViewModelWithPager<TFilter, TSortParameter>(IMessengerServi
             PagingOptions.PageIndex++;
         }
 
-        await LoadPageAsync();
+        await ReloadPageAsync();
     }
     
     [RelayCommand]
@@ -79,7 +117,7 @@ public partial class ViewModelWithPager<TFilter, TSortParameter>(IMessengerServi
         }
 
         PagingOptions.PageIndex = TotalPages - 1;
-        await LoadPageAsync();
+        await ReloadPageAsync();
     }
 
     [RelayCommand]
@@ -91,7 +129,7 @@ public partial class ViewModelWithPager<TFilter, TSortParameter>(IMessengerServi
         }
 
         PagingOptions.PageIndex = pageNumber - 1;
-        await LoadPageAsync();
+        await ReloadPageAsync();
     }
 
     protected void UpdatePageNumbers()

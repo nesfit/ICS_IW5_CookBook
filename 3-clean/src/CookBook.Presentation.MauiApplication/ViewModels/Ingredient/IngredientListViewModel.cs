@@ -24,16 +24,32 @@ public partial class IngredientListViewModel(
     
     public override IngredientFilter Filter { get; set; } = new();
 
+    public string? SearchText
+    {
+        get => Filter.Name;
+        set
+        {
+            if (value == Filter.Name)
+                return;
+
+            Filter.Name = value;
+            OnPropertyChanged();
+            SearchCommand.Execute(null);
+        }
+    }
+
     protected override async Task LoadDataAsync()
     {
         await base.LoadDataAsync();
 
-        await LoadPageAsync();
+        await ReloadPageAsync();
     }
     
-    protected override async Task LoadPageAsync()
+    protected override async Task LoadPageAsync(CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetIngredientListQuery(Filter.ToGridifyQuery(PagingOptions)));
+        var result = await sender.Send(new GetIngredientListQuery(Filter.ToGridifyQuery(PagingOptions)), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (!result.IsSuccess)
         {
             return;

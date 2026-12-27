@@ -27,7 +27,7 @@
 
             <HorizontalStackLayout Grid.Column="2" Spacing="20">
 
-                <recipeControls:RecipeSearchControl SearchText="{Binding Filter.Name, Mode=TwoWay}" />
+                <recipeControls:RecipeSearchControl SearchText="{Binding SearchText, Mode=TwoWay}" />
 
                 <recipeControls:RecipeTypePickerControl SelectedRecipeType="{Binding Filter.RecipeType, Mode=TwoWay}" />
 
