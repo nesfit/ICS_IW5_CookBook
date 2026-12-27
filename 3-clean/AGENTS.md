@@ -46,7 +46,7 @@
   - Application has EF Core dependencies (`ICookBookDbContext`, query handlers).
   - Web API defines classes ending with `Factory`, conflicting with "Factories in Infrastructure" rule.
 - `ArchitectureTestBase` contains old namespace constants (`CookBook.*`); assembly-based checks still run, namespace constants may mislead.
-- DB path is computed from caller file path in both hosts; data file defaults to `src/CookBook.Infrastructure/cookbook.db`.
+- DB path is computed from caller file path in the Web API and in the Debug build of the MAUI application; data file defaults to `src/CookBook.Infrastructure/cookbook.db`. The Release build of the MAUI application uses the data folder of the user.
 
 ## Agent checklist for safe changes
 - Verify which layer owns the change before editing (Domain vs Application vs Infrastructure vs Presentation).

@@ -41,6 +41,24 @@ GET /recipe?filter=name=*soup/i,duration<=00:30:00&orderBy=duration desc&page=1&
 
 `=*` means contains, `/i` ignores case and a comma means "and". The complete syntax is in the [Gridify documentation](https://alirezanet.github.io/Gridify/guide/filtering). An unknown field or a wrong value ends with 400.
 
+## Running the MAUI application without building it
+
+The workflow [Packages](.github/workflows/packages.yml) builds versions 2 and 3 for Windows and Android. Run it by hand in the tab Actions and download the packages from the result of the run. A tag like `v1.0` creates a release with them.
+
+- **Windows:** unpack the folder and run `CookBook.Presentation.MauiApplication.exe`. .NET is included. Windows warns that the author is unknown, because the application is not signed.
+- **Android:** copy the `.apk` file to a phone and open it. The phone asks to allow the installation. The screens are designed for a computer, so use a tablet or a phone in landscape. The menu *File* does not exist on Android, so only the recipes are reachable there.
+
+Android is switched off in the ordinary build. You do not need its workload, SDK, an emulator or Visual Studio. The Release build keeps the database in the data folder of the user, the Debug build next to the source code.
+
+To build Android on your computer, install its tools (about 4 GB) and switch it on by a property:
+
+```sh
+dotnet workload install maui-android
+cd 2-clean-services
+dotnet build src/CookBook.Presentation.MauiApplication -t:InstallAndroidDependencies -p:BuildAndroid=true -p:AndroidSdkDirectory=/full/path/android -p:JavaSdkDirectory=/full/path/jdk -p:AcceptAndroidSDKLicenses=True
+dotnet publish src/CookBook.Presentation.MauiApplication -p:BuildAndroid=true -p:AndroidSdkDirectory=/full/path/android -p:JavaSdkDirectory=/full/path/jdk
+```
+
 ## Changing the code
 
 Version 1 is independent. A file that exists in both versions 2 and 3 should be identical. Exceptions are listed in `tools/different-files.txt`.
