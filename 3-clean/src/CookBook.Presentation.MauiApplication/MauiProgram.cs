@@ -33,8 +33,9 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
 
-        var appSettingsPath = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-        builder.Configuration.AddJsonFile(appSettingsPath, optional: true, reloadOnChange: false);
+        // The settings are a part of the assembly. A phone has no folder of the application with ordinary files.
+        using var settings = typeof(MauiProgram).Assembly.GetManifestResourceStream("appsettings.json")!;
+        builder.Configuration.AddJsonStream(settings);
 
         var options = GetDALOptions(builder.Configuration);
         
@@ -65,18 +66,28 @@ public static class MauiProgram
         }
     }
     
-    private static DbOptions GetDALOptions(IConfiguration configuration, [CallerFilePath] string sourceFilePath = "")
+    private static DbOptions GetDALOptions(IConfiguration configuration)
     {
         var dbSection = configuration.GetSection("CookBook:DB");
-        var relativePath = Path.Combine(Path.GetDirectoryName(sourceFilePath)!,"../CookBook.Infrastructure");
         DbOptions dalOptions = new()
         {
-            DatabaseDirectory = Path.GetFullPath(relativePath),
+            DatabaseDirectory = GetDatabaseDirectory(),
             DatabaseName = dbSection["DatabaseName"] ?? "cookbook.db",
             SeedDemoData = TryParseBool(dbSection["SeedDemoData"]),
             RecreateDatabaseEachTime = TryParseBool(dbSection["RecreateDatabaseEachTime"])
         };
         return dalOptions;
+    }
+
+    // Debug: next to the source code, where it is easy to find and version 3 shares it with the Web API.
+    // Release: a folder of the user, because the source code is not on the computer of the user.
+    private static string GetDatabaseDirectory([CallerFilePath] string sourceFilePath = "")
+    {
+#if DEBUG && !ANDROID
+        return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourceFilePath)!, "../CookBook.Infrastructure"));
+#else
+        return Directory.CreateDirectory(FileSystem.AppDataDirectory).FullName;
+#endif
     }
 
     private static bool TryParseBool(string? value) => bool.TryParse(value, out var parsed) && parsed;

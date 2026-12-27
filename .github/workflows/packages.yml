@@ -1,0 +1,104 @@
+name: Packages
+
+# Builds the MAUI application for people who only want to run it: a folder for Windows and a file for Android.
+# Everything the build needs is installed here, nobody needs the Android SDK, an emulator or Visual Studio.
+# A tag, for example v1.0, also creates a release with both files.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/packages.yml
+      - '*/src/CookBook.Presentation.MauiApplication/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  windows:
+    name: Windows (${{ matrix.version }})
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [2-clean-services, 3-clean]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Install the MAUI workload
+        run: dotnet workload install maui-windows
+      # .NET and the Windows App SDK are a part of the package, so nothing has to be installed to run it.
+      - name: Publish
+        run: >
+          dotnet publish ${{ matrix.version }}/src/CookBook.Presentation.MauiApplication
+          --configuration Release --runtime win-x64 --self-contained
+          -p:WindowsAppSDKSelfContained=true --output package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cookbook-${{ matrix.version }}-windows
+          path: package
+
+  android:
+    name: Android (${{ matrix.version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [2-clean-services, 3-clean]
+    env:
+      project: ${{ matrix.version }}/src/CookBook.Presentation.MauiApplication
+      options: >-
+        -p:BuildAndroid=true -p:AcceptAndroidSDKLicenses=True
+        -p:AndroidSdkDirectory=${{ github.workspace }}/android-sdk
+        -p:JavaSdkDirectory=${{ github.workspace }}/android-jdk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Install the Android workload
+        run: dotnet workload install maui-android
+      - name: Install the Android SDK and Java
+        run: dotnet build $project -t:InstallAndroidDependencies $options
+      - name: Publish
+        run: dotnet publish $project --configuration Release $options --output package
+      - name: Keep only the file for the phone
+        run: mv package/*-Signed.apk cookbook-${{ matrix.version }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cookbook-${{ matrix.version }}-android
+          path: cookbook-${{ matrix.version }}.apk
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+      - name: Create the release
+        working-directory: packages
+        run: |
+          for folder in *-windows; do (cd "$folder" && zip -qr "../$folder.zip" .); done
+          gh release create "$GITHUB_REF_NAME" --generate-notes *.zip *-android/*.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

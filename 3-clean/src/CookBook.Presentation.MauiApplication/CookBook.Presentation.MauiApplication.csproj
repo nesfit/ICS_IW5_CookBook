@@ -4,6 +4,8 @@
         <TargetFramework>net11.0</TargetFramework>
         <TargetFramework Condition="$([MSBuild]::IsOSPlatform('OSX'))">net11.0-maccatalyst</TargetFramework>
         <TargetFramework Condition=" '$(OS)' == 'Windows_NT' ">net11.0-windows10.0.19041.0</TargetFramework>
+        <!-- Android is built only on request, so nobody needs its workload and SDK for anything else. -->
+        <TargetFramework Condition=" '$(BuildAndroid)' == 'true' ">net11.0-android</TargetFramework>
         <OutputType Condition="'$(TargetFramework)' != 'net11.0'">Exe</OutputType>
         <UseMaui>true</UseMaui>
         <SingleProject>true</SingleProject>
@@ -28,6 +30,9 @@
 
         <!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
         <WindowsPackageType>None</WindowsPackageType>
+
+        <!-- A file that can be installed on a phone, not a package for Google Play -->
+        <AndroidPackageFormat>apk</AndroidPackageFormat>
         
         <RootNamespace>CookBook.Presentation.MauiApplication</RootNamespace>
         <AssemblyName>CookBook.Presentation.MauiApplication</AssemblyName>
@@ -81,9 +86,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Update="appsettings.json">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
+        <None Remove="appsettings.json" />
+        <EmbeddedResource Include="appsettings.json" LogicalName="appsettings.json" />
     </ItemGroup>
 
     <!-- Make all designer files auto-generated and dependent on their resx files -->
