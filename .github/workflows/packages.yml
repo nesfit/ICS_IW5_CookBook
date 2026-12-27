@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+    branches: [try/ios]
   pull_request:
     paths:
       - .github/workflows/packages.yml
@@ -81,6 +82,55 @@ jobs:
         with:
           name: cookbook-${{ matrix.version }}-android
           path: cookbook-${{ matrix.version }}.apk
+
+  # Only for the simulator. An iPhone accepts only an application signed with the certificate of an Apple developer.
+  ios:
+    name: iOS simulator (${{ matrix.version }})
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [2-clean-services, 3-clean]
+    env:
+      # The workload works only with the version of Xcode it was made for. Change both together.
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      workload: 11.0.100.1
+      device: iPad (A16)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Install the iOS workload
+        run: dotnet workload install maui-ios --version $workload
+      - name: Build
+        run: >
+          dotnet build ${{ matrix.version }}/src/CookBook.Presentation.MauiApplication
+          --configuration Release --runtime iossimulator-arm64 -p:BuildIos=true
+      - name: Keep only the application
+        run: |
+          mkdir package shots
+          mv ${{ matrix.version }}/src/CookBook.Presentation.MauiApplication/bin/Release/net11.0-ios/iossimulator-arm64/*.app package/CookBook.app
+          ditto -c -k --keepParent package/CookBook.app cookbook-${{ matrix.version }}-ios-simulator.zip
+      - name: Start it in the simulator
+        run: |
+          id=$(xcrun simctl create cookbook "$device" iOS27.2)
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" package/CookBook.app
+          xcrun simctl launch "$id" cz.vut.fit.cookbook
+          sleep 40
+          xcrun simctl io "$id" screenshot shots/start.png
+          xcrun simctl spawn "$id" launchctl list | grep cz.vut.fit.cookbook
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cookbook-${{ matrix.version }}-ios-screenshot
+          path: shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cookbook-${{ matrix.version }}-ios-simulator
+          path: cookbook-${{ matrix.version }}-ios-simulator.zip
 
   release:
     name: Release

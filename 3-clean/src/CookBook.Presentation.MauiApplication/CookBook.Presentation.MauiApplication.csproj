@@ -6,6 +6,8 @@
         <TargetFramework Condition=" '$(OS)' == 'Windows_NT' ">net11.0-windows10.0.19041.0</TargetFramework>
         <!-- Android is built only on request, so nobody needs its workload and SDK for anything else. -->
         <TargetFramework Condition=" '$(BuildAndroid)' == 'true' ">net11.0-android</TargetFramework>
+        <!-- iOS also only on request. It can be built only on a Mac with Xcode. -->
+        <TargetFramework Condition=" '$(BuildIos)' == 'true' ">net11.0-ios</TargetFramework>
         <OutputType Condition="'$(TargetFramework)' != 'net11.0'">Exe</OutputType>
         <UseMaui>true</UseMaui>
         <SingleProject>true</SingleProject>
