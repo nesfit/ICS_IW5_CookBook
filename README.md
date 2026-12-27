@@ -46,7 +46,7 @@ GET /recipe?filter=name=*soup/i,duration<=00:30:00&orderBy=duration desc&page=1&
 The workflow [Packages](.github/workflows/packages.yml) builds versions 2 and 3 for Windows and Android. Run it by hand in the tab Actions and download the packages from the result of the run. A tag like `v1.0` creates a release with them.
 
 - **Windows:** unpack the folder and run `CookBook.Presentation.MauiApplication.exe`. .NET is included. Windows warns that the author is unknown, because the application is not signed.
-- **Android:** copy the `.apk` file to a phone and open it. The phone asks to allow the installation. The screens are designed for a computer, so use a tablet or a phone in landscape.
+- **Android:** copy the `.apk` file to a phone and open it. The phone asks to allow the installation. The screens are designed for a computer, so use a tablet or a phone in landscape. The menu *File* does not exist on Android, so only the recipes are reachable there.
 
 Android is switched off in the ordinary build. You do not need its workload, SDK, an emulator or Visual Studio. The Release build keeps the database in the data folder of the user, the Debug build next to the source code.
 
