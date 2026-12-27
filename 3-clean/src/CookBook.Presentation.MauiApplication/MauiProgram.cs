@@ -83,7 +83,7 @@ public static class MauiProgram
     // Release: a folder of the user, because the source code is not on the computer of the user.
     private static string GetDatabaseDirectory([CallerFilePath] string sourceFilePath = "")
     {
-#if DEBUG && !ANDROID
+#if DEBUG && !ANDROID && !IOS
         return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourceFilePath)!, "../CookBook.Infrastructure"));
 #else
         return Directory.CreateDirectory(FileSystem.AppDataDirectory).FullName;
