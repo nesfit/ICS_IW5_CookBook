@@ -36,7 +36,7 @@ public record RecipeIngredient : EntityBase
     }
 
 
-    public void Update(IngredientAmount newAmount, MeasurementUnit newUnit)
+    internal void Update(IngredientAmount newAmount, MeasurementUnit newUnit)
     {
         Amount = newAmount;
         Unit = newUnit;
